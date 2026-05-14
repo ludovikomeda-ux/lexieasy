@@ -1,1 +1,0 @@
-{"functions":[{"bundler":"zisi","buildData":{"runtimeAPIVersion":1},"mainFile":"/Users/ludovico/Desktop/lexieasy/netlify/functions/simplify.js","name":"simplify","priority":10,"runtimeVersion":"nodejs24.x","path":"/Users/ludovico/Desktop/lexieasy/.netlify/functions/simplify.zip","runtime":"js"}],"system":{"arch":"arm64","platform":"darwin"},"timestamp":1778706700904,"version":1}
