@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LexiEasy — AI Reading Operating System</title>
+  <meta name="description" content="LexiEasy is the AI-powered reading platform for dyslexia. Adaptive fonts, bionic reading, text-to-speech, personalized typography. Free forever." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+  <style>
+    @font-face {
+      font-family: "OpenDyslexic";
+      src: url("https://cdn.jsdelivr.net/npm/opendyslexic@1.0.3/fonts/OpenDyslexic-Regular.otf") format("opentype");
+      font-weight: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: "OpenDyslexic";
+      src: url("https://cdn.jsdelivr.net/npm/opendyslexic@1.0.3/fonts/OpenDyslexic-Bold.otf") format("opentype");
+      font-weight: bold; font-display: swap;
+    }
+
+    /* ── Tokens ────────────────────────────────────────────── */
+    :root {
+      --bg: #08080D;
+      --surface: #0E0E17;
+      --surface-2: #14141F;
+      --text: #ECECF4;
+      --text-soft: #6B6B8A;
+      --text-muted: #2E2E44;
+      --accent: #7C6AF7;
+      --accent-dark: #5A49D0;
+      --accent-light: rgba(124,106,247,0.1);
+      --accent-glow: rgba(124,106,247,0.22);
+      --border: rgba(255,255,255,0.06);
+      --border-hi: rgba(255,255,255,0.12);
+      --success: #34D399;
+      --r-sm: 8px; --r-md: 14px; --r-lg: 20px; --r-xl: 28px;
+      --font-body: "Atkinson Hyperlegible", sans-serif;
+      --font-ui: "Inter", system-ui, sans-serif;
+      --font-size: 18px;
+      --line-height: 1.8;
+      --letter-spacing: 0.04em;
+      --word-spacing: 0.12em;
+    }
+    [data-theme="warm"] {
+      --bg: #FEFAE0; --surface: #FFFDF5; --surface-2: #FFF8ED;
+      --text: #2B1A00; --text-soft: #5A3E1B; --text-muted: #9A7A4B;
+      --accent: #E07B39; --accent-dark: #B85C20;
+      --accent-light: rgba(224,123,57,0.1); --accent-glow: rgba(224,123,57,0.18);
+      --border: rgba(0,0,0,0.08); --border-hi: rgba(0,0,0,0.15); --success: #2D7A3A;
+    }
+    [data-theme="blue"] {
+      --bg: #EAF4FF; --surface: #F5F9FF; --surface-2: #EBF3FF;
+      --text: #0A1A2E; --text-soft: #2A5A8A; --text-muted: #6A9ABE;
+      --accent: #1A6FBF; --accent-dark: #0E4A8C;
+      --accent-light: rgba(26,111,191,0.1); --accent-glow: rgba(26,111,191,0.18);
+      --border: rgba(0,0,0,0.08); --border-hi: rgba(0,0,0,0.15); --success: #1A7A3A;
+    }
+    [data-theme="dark"] {
+      --bg: #020206; --surface: #07070F; --surface-2: #0E0E1C;
+      --text: #F5F5FF; --text-soft: #7070A8; --text-muted: #303060;
+      --accent: #9C8CFF; --accent-dark: #7060D8;
+      --accent-light: rgba(156,140,255,0.1); --accent-glow: rgba(156,140,255,0.22);
+      --border: rgba(255,255,255,0.05); --border-hi: rgba(255,255,255,0.1); --success: #44EEA8;
+    }
+    [data-theme="contrast"] {
+      --bg: #000; --surface: #0A0A0A; --surface-2: #141414;
+      --text: #FFFF00; --text-soft: #FFD700; --text-muted: #888800;
+      --accent: #00FFFF; --accent-dark: #00AAAA;
+      --accent-light: rgba(0,255,255,0.1); --accent-glow: rgba(0,255,255,0.2);
+      --border: rgba(255,255,0,0.15); --border-hi: rgba(255,255,0,0.3); --success: #00FF00;
+    }
+
+    /* ── Reset ─────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-body);
+      font-size: var(--font-size);
+      line-height: var(--line-height);
+      letter-spacing: var(--letter-spacing);
+      word-spacing: var(--word-spacing);
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.35s, color 0.35s;
+      -webkit-font-smoothing: antialiased;
+    }
+    body.dyslexic-font { --font-body: "OpenDyslexic", sans-serif; }
+    h1,h2,h3 { font-family: var(--font-ui); font-weight: 700; line-height: 1.15; letter-spacing: -0.025em; }
+    body.dyslexic-font h1,
+    body.dyslexic-font h2,
+    body.dyslexic-font h3 { font-family: var(--font-body); letter-spacing: var(--letter-spacing); }
+    a { color: var(--accent); text-decoration: none; }
+    a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+    img { max-width: 100%; display: block; }
+
+    /* ── Layout ─────────────────────────────────────────────── */
+    .container { max-width: 1140px; margin: 0 auto; padding: 0 28px; }
+    section { padding: 96px 0; }
+
+    /* ── Animations ─────────────────────────────────────────── */
+    @keyframes fadeUp { from { opacity:0; transform:translateY(22px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes float  { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-10px); } }
+    @keyframes glow   { 0%,100% { opacity:.6; } 50% { opacity:1; } }
+
+    .reveal { opacity:0; transform:translateY(28px); transition:opacity .65s cubic-bezier(.22,1,.36,1), transform .65s cubic-bezier(.22,1,.36,1); }
+    .reveal.visible { opacity:1; transform:translateY(0); }
+    .reveal-d1 { transition-delay:.1s; }
+    .reveal-d2 { transition-delay:.2s; }
+    .reveal-d3 { transition-delay:.3s; }
+
+    /* ── Skip ───────────────────────────────────────────────── */
+    .skip-link { position:absolute; top:-60px; left:16px; background:var(--accent); color:#fff; padding:10px 18px; border-radius:var(--r-sm); font-weight:700; z-index:9999; transition:top .2s; text-decoration:none; }
+    .skip-link:focus { top:16px; }
+
+    /* ── Navbar ─────────────────────────────────────────────── */
+    .navbar { position:sticky; top:0; z-index:1000; padding:14px 0; }
+    .navbar::before {
+      content:''; position:absolute; inset:0;
+      background:var(--bg); opacity:.82;
+      backdrop-filter:blur(20px) saturate(160%);
+      -webkit-backdrop-filter:blur(20px) saturate(160%);
+      border-bottom:1px solid var(--border);
+    }
+    .navbar .container { position:relative; display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; }
+    .logo { font-family:var(--font-ui); font-size:1.25rem; font-weight:800; color:var(--text); display:flex; align-items:center; gap:9px; letter-spacing:-.03em; }
+    .logo-mark { width:28px; height:28px; background:var(--accent); border-radius:7px; display:flex; align-items:center; justify-content:center; color:#fff; font-size:.85rem; font-weight:900; flex-shrink:0; animation:glow 3s ease-in-out infinite; }
+    .logo em { color:var(--accent); font-style:normal; }
+    .nav-controls { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+
+    /* ── Lang ───────────────────────────────────────────────── */
+    .lang-switcher { display:flex; gap:2px; background:var(--surface); border:1px solid var(--border); border-radius:40px; padding:3px; }
+    .lang-btn { background:none; border:none; cursor:pointer; padding:5px 10px; border-radius:30px; font-size:.73rem; font-weight:700; font-family:var(--font-ui); color:var(--text-soft); transition:all .15s; letter-spacing:.04em; }
+    .lang-btn:hover { color:var(--text); }
+    .lang-btn.active { background:var(--accent); color:#fff; }
+
+    /* ── Settings toggle ────────────────────────────────────── */
+    .settings-toggle { background:var(--surface); color:var(--text); border:1px solid var(--border); cursor:pointer; padding:8px 16px; border-radius:40px; font-size:.8rem; font-family:var(--font-ui); font-weight:600; display:flex; align-items:center; gap:6px; transition:all .15s; }
+    .settings-toggle:hover { border-color:var(--border-hi); background:var(--surface-2); }
+
+    /* ── Settings panel ─────────────────────────────────────── */
+    .settings-panel { display:none; background:var(--surface); border-bottom:1px solid var(--border); padding:20px 0; }
+    .settings-panel.open { display:block; }
+    .settings-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:20px; }
+    .setting-group label { display:block; font-family:var(--font-ui); font-weight:600; font-size:.7rem; color:var(--text-soft); margin-bottom:8px; letter-spacing:.1em; text-transform:uppercase; }
+    .setting-group input[type="range"] { width:100%; accent-color:var(--accent); cursor:pointer; }
+    .theme-btns, .font-btns { display:flex; gap:6px; flex-wrap:wrap; }
+    .theme-btn, .font-btn { background:var(--surface-2); border:1px solid var(--border); color:var(--text-soft); cursor:pointer; padding:6px 12px; border-radius:var(--r-sm); font-size:.76rem; font-family:var(--font-ui); font-weight:600; transition:all .15s; }
+    .theme-btn:hover, .font-btn:hover { border-color:var(--border-hi); color:var(--text); }
+    .theme-btn.active, .font-btn.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+    .range-value { font-family:var(--font-ui); font-size:.7rem; color:var(--accent); margin-top:4px; font-weight:600; }
+
+    /* ── Hero ───────────────────────────────────────────────── */
+    .hero { position:relative; min-height:100vh; display:flex; align-items:center; padding:120px 0 80px; overflow:hidden; text-align:center; }
+    .hero-bg { position:absolute; inset:0; pointer-events:none; }
+    .hero-grid {
+      position:absolute; inset:0;
+      background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);
+      background-size:64px 64px;
+      mask-image:radial-gradient(ellipse 80% 70% at 50% 0%,black 20%,transparent 100%);
+      -webkit-mask-image:radial-gradient(ellipse 80% 70% at 50% 0%,black 20%,transparent 100%);
+    }
+    .hero-orb { position:absolute; border-radius:50%; }
+    .hero-orb-1 { width:640px; height:640px; background:radial-gradient(circle,rgba(124,106,247,.14) 0%,transparent 70%); top:-200px; left:-80px; animation:float 9s ease-in-out infinite; }
+    .hero-orb-2 { width:440px; height:440px; background:radial-gradient(circle,rgba(52,211,153,.07) 0%,transparent 70%); top:15%; right:-80px; animation:float 11s ease-in-out infinite 2s; }
+    .hero .container { position:relative; max-width:860px; }
+    .hero-badge {
+      display:inline-flex; align-items:center; gap:8px;
+      background:var(--accent-light); border:1px solid rgba(124,106,247,.28);
+      color:var(--accent); font-family:var(--font-ui); font-size:.75rem; font-weight:600;
+      padding:6px 14px; border-radius:40px; margin-bottom:32px; letter-spacing:.04em;
+      animation:fadeUp .6s ease both;
+    }
+    .hero h1 { font-size:clamp(2.6rem,6.5vw,5.2rem); font-weight:900; letter-spacing:-.045em; line-height:1.04; margin-bottom:24px; animation:fadeUp .7s .08s ease both; }
+    .hero h1 .gradient-text {
+      background:linear-gradient(135deg,var(--accent) 0%,#A896FF 50%,#5EE7B7 100%);
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+    }
+    .hero .subtitle { font-size:clamp(1rem,2.4vw,1.18rem); color:var(--text-soft); max-width:560px; margin:0 auto 44px; line-height:1.75; animation:fadeUp .7s .16s ease both; }
+    .hero-cta { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-bottom:72px; animation:fadeUp .7s .24s ease both; }
+
+    .btn-primary { background:var(--accent); color:#fff; border:none; cursor:pointer; padding:13px 26px; border-radius:40px; font-size:.93rem; font-family:var(--font-ui); font-weight:600; text-decoration:none; display:inline-flex; align-items:center; gap:7px; transition:all .2s; }
+    .btn-primary:hover { transform:translateY(-2px); box-shadow:0 8px 28px var(--accent-glow); }
+    .btn-primary:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+    .btn-secondary { background:var(--surface); color:var(--text); border:1px solid var(--border); cursor:pointer; padding:13px 26px; border-radius:40px; font-size:.93rem; font-family:var(--font-ui); font-weight:600; text-decoration:none; display:inline-flex; align-items:center; gap:7px; transition:all .2s; }
+    .btn-secondary:hover { border-color:var(--border-hi); transform:translateY(-2px); }
+
+    .hero-stats { display:flex; justify-content:center; border:1px solid var(--border); border-radius:var(--r-xl); background:var(--surface); padding:22px 40px; max-width:520px; margin:0 auto; animation:fadeUp .7s .32s ease both; }
+    .stat { flex:1; text-align:center; position:relative; }
+    .stat+.stat::before { content:''; position:absolute; left:0; top:15%; height:70%; width:1px; background:var(--border-hi); }
+    .stat-number { display:block; font-family:var(--font-ui); font-size:1.8rem; font-weight:800; color:var(--text); letter-spacing:-.03em; line-height:1.1; }
+    .stat-label { font-size:.72rem; color:var(--text-soft); font-family:var(--font-ui); line-height:1.45; margin-top:4px; display:block; }
+
+    /* ── Trust bar ──────────────────────────────────────────── */
+    .trust-bar { border-top:1px solid var(--border); border-bottom:1px solid var(--border); padding:20px 0; background:var(--surface); }
+    .trust-items { display:flex; align-items:center; justify-content:center; gap:40px; flex-wrap:wrap; }
+    .trust-item { display:flex; align-items:center; gap:7px; font-family:var(--font-ui); font-size:.78rem; font-weight:600; color:var(--text-soft); }
+    .trust-item-dot { width:6px; height:6px; border-radius:50%; background:var(--success); flex-shrink:0; }
+
+    /* ── Section labels ─────────────────────────────────────── */
+    .eyebrow { font-family:var(--font-ui); font-size:.7rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); display:block; margin-bottom:12px; }
+    .section-title { font-size:clamp(1.7rem,3.5vw,2.7rem); font-weight:800; letter-spacing:-.03em; margin-bottom:14px; }
+    .section-desc { font-size:.98rem; color:var(--text-soft); max-width:540px; line-height:1.75; margin-bottom:48px; }
+
+    /* ── Demo ───────────────────────────────────────────────── */
+    .demo-section { background:var(--surface); border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
+    .demo-workspace { display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:start; }
+    .demo-panel { background:var(--bg); border:1px solid var(--border); border-radius:var(--r-lg); overflow:hidden; transition:border-color .2s; }
+    .demo-panel:hover { border-color:var(--border-hi); }
+    .demo-panel-header { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:11px 18px; background:var(--surface); border-bottom:1px solid var(--border); flex-wrap:wrap; }
+    .demo-panel-title { font-family:var(--font-ui); font-size:.72rem; font-weight:600; letter-spacing:.07em; text-transform:uppercase; color:var(--text-soft); }
+    .demo-panel-actions { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+    #demo-input { width:100%; min-height:240px; background:var(--bg); color:var(--text); border:none; outline:none; resize:vertical; padding:20px; font-family:var(--font-body); font-size:1rem; line-height:var(--line-height); letter-spacing:var(--letter-spacing); word-spacing:var(--word-spacing); }
+    #demo-input::placeholder { color:var(--text-muted); opacity:1; }
+    .upload-btn { display:inline-flex; align-items:center; gap:5px; background:var(--surface-2); border:1px solid var(--border); color:var(--text-soft); cursor:pointer; padding:5px 11px; border-radius:6px; font-size:.75rem; font-family:var(--font-ui); font-weight:600; transition:all .15s; }
+    .upload-btn:hover { border-color:var(--border-hi); color:var(--text); }
+    .upload-btn input { display:none; }
+    .clear-btn, .copy-btn { background:none; border:1px solid var(--border); color:var(--text-soft); cursor:pointer; padding:5px 11px; border-radius:6px; font-size:.75rem; font-family:var(--font-ui); font-weight:600; transition:all .15s; }
+    .clear-btn:hover, .copy-btn:hover { border-color:var(--border-hi); color:var(--text); }
+    .demo-counter { padding:7px 20px; font-size:.7rem; color:var(--text-muted); font-family:var(--font-ui); font-weight:500; background:var(--surface); border-top:1px solid var(--border); }
+    #demo-output { padding:20px; min-height:240px; font-family:var(--font-body); line-height:var(--line-height); letter-spacing:var(--letter-spacing); word-spacing:var(--word-spacing); color:var(--text); font-size:1rem; }
+    .demo-empty-state { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; height:200px; color:var(--text-muted); font-family:var(--font-ui); font-size:.82rem; }
+    .demo-empty-state svg { opacity:.25; }
+    .demo-tabs { display:flex; gap:2px; background:var(--surface-2); border-radius:6px; padding:2px; }
+    .demo-tab { background:none; border:none; cursor:pointer; padding:4px 12px; border-radius:5px; font-size:.73rem; font-family:var(--font-ui); font-weight:600; color:var(--text-soft); transition:all .15s; }
+    .demo-tab.active { background:var(--accent); color:#fff; }
+    .tts-toolbar { display:flex; align-items:center; gap:6px; padding:10px 18px; background:var(--surface); border-top:1px solid var(--border); flex-wrap:wrap; }
+    .tts-btn { background:var(--surface-2); border:1px solid var(--border); color:var(--text-soft); cursor:pointer; padding:5px 13px; border-radius:6px; font-size:.75rem; font-family:var(--font-ui); font-weight:600; display:inline-flex; align-items:center; gap:5px; transition:all .15s; }
+    .tts-btn:hover { border-color:var(--border-hi); color:var(--text); }
+    .tts-btn.is-active { background:var(--accent); color:#fff; border-color:var(--accent); }
+    .tts-btn:disabled { opacity:.3; cursor:not-allowed; }
+    .tts-speed-wrap { display:flex; align-items:center; gap:6px; margin-left:auto; }
+    .tts-speed-wrap label { font-family:var(--font-ui); font-size:.68rem; font-weight:600; color:var(--text-muted); letter-spacing:.07em; text-transform:uppercase; white-space:nowrap; }
+    .tts-speed-wrap input[type="range"] { width:80px; accent-color:var(--accent); cursor:pointer; }
+    #tts-speed-val { font-family:var(--font-ui); font-size:.75rem; font-weight:700; color:var(--accent); min-width:30px; }
+    .tts-word { display:inline; border-radius:3px; transition:background .08s,color .08s; }
+    .tts-word.tts-active { background:var(--accent); color:#fff; padding:1px 3px; border-radius:4px; }
+    #demo-output.bionic-mode strong { font-weight:900; color:var(--text); }
+    #demo-output.standard-mode strong { font-weight:normal; }
+
+    /* ── Features bento ─────────────────────────────────────── */
+    .features-header { max-width:560px; margin-bottom:52px; }
+    .features-bento { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; list-style:none; }
+    .feature-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--r-xl); padding:30px; transition:all .25s; position:relative; overflow:hidden; }
+    .feature-card::after { content:''; position:absolute; inset:0; background:radial-gradient(circle at 0 0,var(--accent-light) 0%,transparent 60%); opacity:0; transition:opacity .3s; }
+    .feature-card:hover { border-color:rgba(124,106,247,.3); transform:translateY(-3px); }
+    .feature-card:hover::after { opacity:1; }
+    .feature-card--hero { grid-column:span 2; display:grid; grid-template-columns:1fr auto; gap:28px; align-items:center; }
+    .feature-visual { width:160px; height:110px; background:var(--surface-2); border:1px solid var(--border); border-radius:var(--r-md); display:flex; align-items:center; justify-content:center; flex-shrink:0; overflow:hidden; }
+    .feature-icon { width:38px; height:38px; background:var(--accent-light); border-radius:var(--r-sm); display:flex; align-items:center; justify-content:center; margin-bottom:16px; color:var(--accent); position:relative; z-index:1; }
+    .feature-icon svg { width:19px; height:19px; }
+    .feature-tag { display:inline-block; font-family:var(--font-ui); font-size:.68rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); margin-bottom:10px; position:relative; z-index:1; }
+    .feature-card h3 { font-family:var(--font-ui); font-size:1.05rem; font-weight:700; color:var(--text); margin-bottom:10px; letter-spacing:-.02em; position:relative; z-index:1; }
+    .feature-card p { font-size:.88rem; color:var(--text-soft); line-height:1.72; position:relative; z-index:1; }
+    .feature-link { display:inline-flex; align-items:center; gap:6px; color:var(--accent); font-family:var(--font-ui); font-size:.8rem; font-weight:600; margin-top:14px; transition:gap .2s; position:relative; z-index:1; }
+    .feature-link:hover { gap:10px; }
+    .features-cta-row { display:flex; align-items:center; gap:16px; margin-top:44px; }
+    .features-cta-note { font-family:var(--font-ui); font-size:.8rem; color:var(--text-soft); }
+
+    /* ── How ────────────────────────────────────────────────── */
+    .how-section { background:var(--surface); border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
+    .steps { display:grid; grid-template-columns:repeat(3,1fr); gap:32px; position:relative; }
+    .steps::before { content:''; position:absolute; top:27px; left:calc(16.66% + 27px); right:calc(16.66% + 27px); height:1px; background:var(--border-hi); }
+    .step { text-align:center; }
+    .step-number { width:54px; height:54px; background:var(--surface-2); border:1px solid var(--border); border-radius:50%; display:flex; align-items:center; justify-content:center; font-family:var(--font-ui); font-size:1.1rem; font-weight:800; color:var(--accent); margin:0 auto 18px; position:relative; z-index:1; }
+    .step h3 { font-family:var(--font-ui); font-size:.98rem; font-weight:700; margin-bottom:9px; letter-spacing:-.02em; }
+    .step p { font-size:.86rem; color:var(--text-soft); line-height:1.7; }
+
+    /* ── Testimonials ───────────────────────────────────────── */
+    .testimonials-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:18px; margin-top:48px; }
+    .testimonial { background:var(--surface); border:1px solid var(--border); border-radius:var(--r-xl); padding:28px; transition:all .22s; }
+    .testimonial:hover { border-color:var(--border-hi); transform:translateY(-3px); }
+    .testimonial-stars { color:#F5B000; font-size:.88rem; margin-bottom:14px; letter-spacing:2px; }
+    .testimonial-text { font-size:.92rem; color:var(--text); margin-bottom:22px; line-height:1.8; font-style:italic; }
+    .testimonial-author { display:flex; align-items:center; gap:12px; }
+    .author-avatar { width:40px; height:40px; border-radius:50%; background:var(--accent-light); border:1px solid rgba(124,106,247,.2); display:flex; align-items:center; justify-content:center; font-size:1.05rem; flex-shrink:0; }
+    .author-name { font-family:var(--font-ui); font-weight:700; font-size:.85rem; }
+    .author-role { font-family:var(--font-ui); font-size:.74rem; color:var(--text-soft); margin-top:2px; }
+
+    /* ── CTA ────────────────────────────────────────────────── */
+    .cta-section { position:relative; margin:0 28px 96px; padding:96px 40px; border-radius:var(--r-xl); text-align:center; overflow:hidden; background:var(--surface); border:1px solid var(--border); }
+    .cta-section::before { content:''; position:absolute; inset:0; background:radial-gradient(ellipse 70% 70% at 50% 50%,var(--accent-glow) 0%,transparent 70%); pointer-events:none; }
+    .cta-section::after { content:''; position:absolute; inset:0; background:radial-gradient(circle at 20% 10%,rgba(52,211,153,.07) 0%,transparent 50%); pointer-events:none; }
+    .cta-section>* { position:relative; }
+    .cta-section h2 { font-size:clamp(1.9rem,4.5vw,3.4rem); font-weight:900; letter-spacing:-.04em; margin-bottom:16px; }
+    .cta-section p { font-size:1.02rem; color:var(--text-soft); max-width:460px; margin:0 auto 40px; line-height:1.7; }
+    .cta-note { display:inline-block; font-family:var(--font-ui); font-size:.76rem; font-weight:500; color:var(--text-muted); margin-top:16px; }
+
+    /* ── Footer ─────────────────────────────────────────────── */
+    footer { background:var(--surface); border-top:1px solid var(--border); padding:44px 0; }
+    .footer-inner { display:flex; align-items:center; justify-content:space-between; gap:24px; flex-wrap:wrap; }
+    .footer-logo { font-family:var(--font-ui); font-size:1.05rem; font-weight:800; color:var(--text); letter-spacing:-.03em; }
+    .footer-logo em { color:var(--accent); font-style:normal; }
+    .footer-tagline { font-family:var(--font-ui); font-size:.76rem; color:var(--text-soft); margin-top:3px; }
+    .footer-links { display:flex; gap:22px; flex-wrap:wrap; }
+    .footer-links a { font-family:var(--font-ui); font-size:.8rem; color:var(--text-soft); font-weight:500; transition:color .2s; }
+    .footer-links a:hover { color:var(--text); }
+    .footer-copy { font-family:var(--font-ui); font-size:.72rem; color:var(--text-muted); }
+
+    /* ── AI Loading state ───────────────────────────────────── */
+    .ai-loading { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; min-height:200px; color:var(--text-soft); font-family:var(--font-ui); font-size:.85rem; }
+    .ai-spinner { width:32px; height:32px; border:2px solid var(--border-hi); border-top-color:var(--accent); border-radius:50%; animation:spin .7s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .ai-result p { margin-bottom:.75em; font-size:1rem; line-height:var(--line-height); }
+
+    /* ── Reading Ruler ──────────────────────────────────────── */
+    .reading-ruler { position:fixed; left:0; right:0; pointer-events:none; z-index:400; display:none; background:var(--accent-light); border-top:1px solid rgba(124,106,247,.3); border-bottom:1px solid rgba(124,106,247,.3); transition:top .05s linear; }
+    body.ruler-active .reading-ruler { display:block; }
+    [data-theme="warm"] .reading-ruler { background:rgba(224,123,57,.1); border-color:rgba(224,123,57,.25); }
+    [data-theme="dark"] .reading-ruler { background:rgba(156,140,255,.1); border-color:rgba(156,140,255,.3); }
+    [data-theme="contrast"] .reading-ruler { background:rgba(0,255,255,.15); border-color:rgba(0,255,255,.4); }
+
+    /* ── Responsive ─────────────────────────────────────────── */
+    @media (max-width:900px) {
+      .features-bento { grid-template-columns:1fr 1fr; }
+      .feature-card--hero { grid-column:span 2; }
+      .steps { grid-template-columns:1fr; gap:36px; }
+      .steps::before { display:none; }
+      .demo-workspace { grid-template-columns:1fr; }
+    }
+    @media (max-width:640px) {
+      section { padding:72px 0; }
+      .hero { min-height:auto; padding:100px 0 72px; }
+      .hero-stats { padding:16px 20px; }
+      .features-bento { grid-template-columns:1fr; }
+      .feature-card--hero { grid-column:span 1; display:block; }
+      .feature-visual { display:none; }
+      .cta-section { margin:0 16px 72px; padding:64px 24px; }
+      .footer-inner { flex-direction:column; text-align:center; }
+      .trust-items { gap:20px; }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link" data-key="skipLink">Vai al contenuto principale</a>
+
+  <!-- NAVBAR -->
+  <nav class="navbar" role="navigation" aria-label="Navigazione principale">
+    <div class="container">
+      <a href="#" class="logo" aria-label="LexiEasy Home">
+        <div class="logo-mark" aria-hidden="true">L</div>
+        Lexi<em>Easy</em>
+      </a>
+      <div class="nav-controls">
+        <div class="lang-switcher" role="group" aria-label="Seleziona lingua">
+          <button class="lang-btn active" data-lang="it" onclick="setLang('it')">IT</button>
+          <button class="lang-btn" data-lang="en" onclick="setLang('en')">EN</button>
+          <button class="lang-btn" data-lang="es" onclick="setLang('es')">ES</button>
+          <button class="lang-btn" data-lang="fr" onclick="setLang('fr')">FR</button>
+          <button class="lang-btn" data-lang="de" onclick="setLang('de')">DE</button>
+          <button class="lang-btn" data-lang="pt" onclick="setLang('pt')">PT</button>
+        </div>
+        <button class="settings-toggle" onclick="toggleSettings()" aria-expanded="false" aria-controls="settings-panel" id="settings-toggle-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span data-key="settingsBtn">Impostazioni</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- SETTINGS PANEL -->
+  <div class="settings-panel" id="settings-panel" role="region" aria-label="Impostazioni accessibilità">
+    <div class="container">
+      <div class="settings-grid">
+        <div class="setting-group">
+          <label data-key="settingFont">Carattere</label>
+          <div class="font-btns">
+            <button class="font-btn active" onclick="setFont('normal')" data-key="fontNormal">Normale</button>
+            <button class="font-btn" onclick="setFont('dyslexic')" data-key="fontDyslexic">OpenDyslexic</button>
+          </div>
+        </div>
+        <div class="setting-group">
+          <label data-key="settingSize">Dimensione testo</label>
+          <input type="range" min="14" max="28" value="18" step="1" id="font-size-slider" oninput="setFontSize(this.value)" aria-label="Dimensione carattere" />
+          <div class="range-value" id="font-size-value">18px</div>
+        </div>
+        <div class="setting-group">
+          <label data-key="settingSpacing">Interlinea</label>
+          <input type="range" min="1.4" max="3.0" value="1.8" step="0.1" id="line-height-slider" oninput="setLineHeight(this.value)" aria-label="Interlinea" />
+          <div class="range-value" id="line-height-value">1.8</div>
+        </div>
+        <div class="setting-group">
+          <label data-key="settingLetters">Spaziatura lettere</label>
+          <input type="range" min="0" max="0.2" value="0.04" step="0.01" id="letter-spacing-slider" oninput="setLetterSpacing(this.value)" aria-label="Spaziatura lettere" />
+          <div class="range-value" id="letter-spacing-value">0.04em</div>
+        </div>
+        <div class="setting-group">
+          <label data-key="settingTheme">Tema colori</label>
+          <div class="theme-btns">
+            <button class="theme-btn active" onclick="setTheme('')" data-key="themeDark">✦ Premium</button>
+            <button class="theme-btn" onclick="setTheme('warm')" data-key="themeWarm">☀️ Caldo</button>
+            <button class="theme-btn" onclick="setTheme('blue')" data-key="themeBlue">🔵 Blu</button>
+            <button class="theme-btn" onclick="setTheme('contrast')" data-key="themeContrast">⚡ Contrasto</button>
+          </div>
+        </div>
+        <div class="setting-group">
+          <label data-key="settingRuler">Righello di lettura</label>
+          <div class="font-btns">
+            <button class="font-btn ruler-btn active" onclick="setRuler(false)" data-key="rulerOff">Off</button>
+            <button class="font-btn ruler-btn" onclick="setRuler(true)" data-key="rulerOn">On</button>
+          </div>
+        </div>
+        <div class="setting-group">
+          <label data-key="settingColWidth">Larghezza lettura</label>
+          <input type="range" min="320" max="860" value="680" step="20" id="col-width-slider" oninput="setColWidth(this.value)" aria-label="Larghezza colonna" />
+          <div class="range-value" id="col-width-value">680px</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <main id="main-content">
+
+    <!-- HERO -->
+    <section class="hero" aria-labelledby="hero-heading">
+      <div class="hero-bg" aria-hidden="true">
+        <div class="hero-grid"></div>
+        <div class="hero-orb hero-orb-1"></div>
+        <div class="hero-orb hero-orb-2"></div>
+      </div>
+      <div class="container">
+        <div class="hero-badge">✦ AI Reading Operating System</div>
+        <h1 id="hero-heading">
+          <span data-key="heroTitle1">Leggi senza sforzo,</span><br>
+          <span class="gradient-text" data-key="heroTitle2">vivi senza limiti.</span>
+        </h1>
+        <p class="subtitle" data-key="heroSubtitle">
+          LexiEasy adatta ogni testo al tuo stile di lettura. Font adattivi, bionic reading, text-to-speech e AI — costruita per i 700 milioni di persone con dislessia nel mondo.
+        </p>
+        <div class="hero-cta">
+          <a href="#demo" class="btn-primary" data-key="heroCta1">
+            Inizia gratis
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </a>
+          <a href="#features" class="btn-secondary" data-key="heroCta2">Scopri come funziona</a>
+        </div>
+        <div class="hero-stats">
+          <div class="stat">
+            <span class="stat-number">700M+</span>
+            <span class="stat-label" data-key="stat1">persone con<br>dislessia</span>
+          </div>
+          <div class="stat">
+            <span class="stat-number">6+</span>
+            <span class="stat-label" data-key="stat2">lingue<br>supportate</span>
+          </div>
+          <div class="stat">
+            <span class="stat-number">100%</span>
+            <span class="stat-label" data-key="stat3">gratis,<br>sempre</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRUST BAR -->
+    <div class="trust-bar" role="complementary">
+      <div class="container">
+        <div class="trust-items">
+          <div class="trust-item"><span class="trust-item-dot"></span> WCAG 2.1 AA</div>
+          <div class="trust-item"><span class="trust-item-dot"></span> Zero registrazione</div>
+          <div class="trust-item"><span class="trust-item-dot"></span> Dati privati</div>
+          <div class="trust-item"><span class="trust-item-dot"></span> Tutti i dispositivi</div>
+          <div class="trust-item"><span class="trust-item-dot"></span> Open source</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DEMO -->
+    <section class="demo-section" id="demo" aria-labelledby="demo-heading">
+      <div class="container">
+        <span class="eyebrow" aria-hidden="true" data-key="demoLabel">Demo interattiva</span>
+        <h2 class="section-title reveal" id="demo-heading" data-key="demoTitle">Incolla o carica il tuo testo</h2>
+        <p class="section-desc reveal reveal-d1" data-key="demoDesc">
+          Scrivi, incolla qualsiasi testo o carica un file .txt — e vedi subito come cambia con LexiEasy.
+        </p>
+        <div class="demo-workspace reveal reveal-d2">
+          <!-- INPUT -->
+          <div class="demo-panel">
+            <div class="demo-panel-header">
+              <span class="demo-panel-title" data-key="demoInputLabel">Il tuo testo</span>
+              <div class="demo-panel-actions">
+                <label class="upload-btn" for="file-upload" tabindex="0">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  <span data-key="demoUpload">Carica .txt</span>
+                  <input type="file" id="file-upload" accept=".txt,.md" aria-label="Carica file di testo" onchange="handleFileUpload(event)" />
+                </label>
+                <button class="clear-btn" onclick="clearDemo()" data-key="demoClear">✕ Cancella</button>
+              </div>
+            </div>
+            <textarea id="demo-input" data-key-placeholder="demoPlaceholder" placeholder="Incolla qui il tuo testo, o carica un file .txt…" oninput="updateDemoOutput()" aria-label="Area di input testo" spellcheck="false"></textarea>
+            <div class="demo-counter" id="demo-counter" aria-live="polite">0 <span data-key="demoChars">caratteri</span></div>
+          </div>
+          <!-- OUTPUT -->
+          <div class="demo-panel">
+            <div class="demo-panel-header">
+              <div class="demo-tabs" role="group" aria-label="Modalità visualizzazione">
+                <button class="demo-tab" onclick="setDemoMode('standard')" id="tab-standard" data-key="tabStandard">Standard</button>
+                <button class="demo-tab active" onclick="setDemoMode('lexi')" id="tab-lexi" data-key="tabLexi">LexiEasy</button>
+                <button class="demo-tab" onclick="setDemoMode('simple')" id="tab-simple" data-key="tabSimple">✦ Semplifica</button>
+              </div>
+              <button class="copy-btn" id="copy-btn" onclick="copyOutput()" data-key="demoCopy">Copia</button>
+            </div>
+            <div id="demo-output" class="lexi-mode" role="region" aria-label="Testo formattato">
+              <div class="demo-empty-state" id="demo-empty">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                <span data-key="demoEmpty">Il tuo testo apparirà qui formattato</span>
+              </div>
+            </div>
+            <div class="tts-toolbar">
+              <button class="tts-btn" id="tts-play-btn" onclick="toggleTTS()" aria-label="Riproduci lettura">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                <span data-key="ttsPlay">Leggi</span>
+              </button>
+              <button class="tts-btn" id="tts-stop-btn" onclick="stopTTS()" aria-label="Stop lettura" disabled>
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+                <span data-key="ttsStop">Stop</span>
+              </button>
+              <button class="tts-btn" id="bionic-btn" onclick="toggleBionic()" aria-pressed="false">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/><path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/></svg>
+                <span data-key="ttsbionic">Bionic</span>
+              </button>
+              <div class="tts-speed-wrap">
+                <label for="tts-speed" data-key="ttsSpeed">Velocità</label>
+                <input type="range" id="tts-speed" min="0.5" max="2.0" step="0.1" value="1.0" oninput="setTTSRate(this.value)" aria-label="Velocità lettura" />
+                <span id="tts-speed-val">1.0×</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section id="features" aria-labelledby="features-heading">
+      <div class="container">
+        <div class="features-header">
+          <span class="eyebrow" aria-hidden="true" data-key="featuresLabel">Funzionalità</span>
+          <h2 class="section-title reveal" id="features-heading" data-key="featuresTitle">6 strumenti che rendono ogni testo leggibile</h2>
+          <p class="section-desc reveal reveal-d1" data-key="featuresDesc">
+            Ogni dettaglio — font, colori, spaziatura — è regolabile da te. Perché la lettura ideale è quella su misura.
+          </p>
+        </div>
+        <ul class="features-bento" role="list">
+
+          <li class="feature-card feature-card--hero reveal">
+            <div>
+              <span class="feature-tag" data-key="feat1Tag">Font scientificamente validato</span>
+              <h3 data-key="feat1Title">Lettere impossibili da confondere</h3>
+              <p data-key="feat1Desc">OpenDyslexic è stato progettato per eliminare la confusione tra b/d, p/q. Ogni lettera ha un peso unico nella parte bassa — il cervello non può capovolgerla. È la differenza tra leggere e decifrare.</p>
+              <a href="#demo" class="feature-link" data-key="feat1Link">
+                Prova il font nella demo
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+              </a>
+            </div>
+            <div class="feature-visual" aria-hidden="true">
+              <span style="font-family:'Atkinson Hyperlegible',sans-serif;font-size:2.4rem;color:var(--accent);font-weight:700;letter-spacing:.1em">bdpq</span>
+            </div>
+          </li>
+
+          <li class="feature-card reveal reveal-d1">
+            <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M3 12h.01M12 3v.01M21 12h-.01M12 21v-.01M18.36 5.64l-.01.01M5.64 5.64l.01.01"/></svg></div>
+            <h3 data-key="feat2Title">Addio sfondo abbagliante</h3>
+            <p data-key="feat2Desc">Il bianco puro affatica la vista di chi ha dislessia. Scegli tra temi caldi, freddi, scuri o ad alto contrasto.</p>
+          </li>
+
+          <li class="feature-card reveal reveal-d2">
+            <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></div>
+            <h3 data-key="feat3Title">Nessuna riga che salta nell'occhio</h3>
+            <p data-key="feat3Desc">Regola interlinea, spaziatura lettere e parole con uno slider. Più spazio riduce l'affollamento visivo.</p>
+          </li>
+
+          <li class="feature-card reveal reveal-d1">
+            <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
+            <h3 data-key="feat4Title">Funziona nella tua lingua</h3>
+            <p data-key="feat4Desc">Italiano, inglese, spagnolo, francese, tedesco, portoghese — tutto cambia con un click.</p>
+          </li>
+
+          <li class="feature-card reveal reveal-d2">
+            <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12" y2="18"/></svg></div>
+            <h3 data-key="feat5Title">Zero installazioni, zero attese</h3>
+            <p data-key="feat5Desc">Apri il browser, sei già dentro. Le tue impostazioni vengono salvate automaticamente.</p>
+          </li>
+
+          <li class="feature-card reveal reveal-d3">
+            <div class="feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+            <h3 data-key="feat6Title">Standard certificati</h3>
+            <p data-key="feat6Desc">Conforme WCAG 2.1 AA. Navigabile da tastiera, compatibile con screen reader.</p>
+          </li>
+
+        </ul>
+        <div class="features-cta-row reveal">
+          <a href="#demo" class="btn-primary" data-key="featuresCta">Prova subito — è gratis</a>
+          <span class="features-cta-note" data-key="featuresCtaNote">Nessuna registrazione richiesta</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW -->
+    <section class="how-section" id="how" aria-labelledby="how-heading">
+      <div class="container">
+        <span class="eyebrow" data-key="howLabel">Come funziona</span>
+        <h2 class="section-title reveal" id="how-heading" data-key="howTitle">Semplice in 3 passi</h2>
+        <div class="steps">
+          <div class="step reveal reveal-d1">
+            <div class="step-number">1</div>
+            <h3 data-key="step1Title">Apri il sito</h3>
+            <p data-key="step1Desc">Nessuna registrazione richiesta. Accedi subito e inizia a personalizzare.</p>
+          </div>
+          <div class="step reveal reveal-d2">
+            <div class="step-number">2</div>
+            <h3 data-key="step2Title">Personalizza</h3>
+            <p data-key="step2Desc">Scegli font, colori, dimensione e spaziatura. Il tuo profilo viene salvato automaticamente.</p>
+          </div>
+          <div class="step reveal reveal-d3">
+            <div class="step-number">3</div>
+            <h3 data-key="step3Title">Leggi meglio</h3>
+            <p data-key="step3Desc">Incolla qualsiasi testo. Leggi più velocemente, con meno sforzo.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TESTIMONIALS -->
+    <section id="testimonials" aria-labelledby="testimonials-heading">
+      <div class="container">
+        <span class="eyebrow" data-key="testimonialsLabel">Testimonianze</span>
+        <h2 class="section-title reveal" id="testimonials-heading" data-key="testimonialsTitle">Chi lo usa, lo ama</h2>
+        <div class="testimonials-grid">
+          <div class="testimonial reveal reveal-d1">
+            <div class="testimonial-stars">★★★★★</div>
+            <p class="testimonial-text" data-key="test1Text">"Finalmente posso leggere senza sentire il mal di testa dopo 10 minuti. LexiEasy ha cambiato il mio rapporto con i libri."</p>
+            <div class="testimonial-author">
+              <div class="author-avatar">👩</div>
+              <div><div class="author-name" data-key="test1Name">Sofia, 28 anni</div><div class="author-role" data-key="test1Role">Studentessa universitaria, Italia</div></div>
+            </div>
+          </div>
+          <div class="testimonial reveal reveal-d2">
+            <div class="testimonial-stars">★★★★★</div>
+            <p class="testimonial-text" data-key="test2Text">"Mio figlio ha la dislessia e lottava con ogni testo scolastico. Con LexiEasy legge da solo per la prima volta. È straordinario."</p>
+            <div class="testimonial-author">
+              <div class="author-avatar">👨</div>
+              <div><div class="author-name" data-key="test2Name">Marco, 41 anni</div><div class="author-role" data-key="test2Role">Genitore, Italia</div></div>
+            </div>
+          </div>
+          <div class="testimonial reveal reveal-d3">
+            <div class="testimonial-stars">★★★★★</div>
+            <p class="testimonial-text" data-key="test3Text">"Come insegnante, consiglio LexiEasy a tutti i miei studenti con dislessia. La differenza nella fiducia in lettura è evidente."</p>
+            <div class="testimonial-author">
+              <div class="author-avatar">👩‍🏫</div>
+              <div><div class="author-name" data-key="test3Name">Elena, 35 anni</div><div class="author-role" data-key="test3Role">Maestra, Spagna</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <div class="cta-section" role="complementary" aria-label="Invito all'azione">
+      <h2 data-key="ctaTitle">Pronto a leggere diversamente?</h2>
+      <p data-key="ctaDesc">Unisciti a milioni di persone in tutto il mondo che leggono meglio con LexiEasy. Gratuito, sempre.</p>
+      <a href="#demo" class="btn-primary" data-key="ctaBtn">
+        Inizia ora — gratis
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </a>
+      <br><span class="cta-note" data-key="featuresCtaNote">Nessuna registrazione richiesta</span>
+    </div>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer role="contentinfo">
+    <div class="container">
+      <div class="footer-inner">
+        <div>
+          <div class="footer-logo">Lexi<em>Easy</em></div>
+          <div class="footer-tagline" data-key="footerTagline">Lettura accessibile per tutti, ovunque nel mondo.</div>
+        </div>
+        <div class="footer-links">
+          <a href="#" data-key="footerPrivacy">Privacy</a>
+          <a href="#" data-key="footerAccessibility">Accessibilità</a>
+          <a href="#" data-key="footerContact">Contatti</a>
+          <a href="#" data-key="footerAbout">Chi siamo</a>
+        </div>
+        <div class="footer-copy" data-key="footerCopyright">© 2026 LexiEasy. Tutti i diritti riservati.</div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // ── Translations ─────────────────────────────────────────
+    const T = {
+      it: {
+        skipLink:"Vai al contenuto principale",settingsBtn:"Impostazioni",settingFont:"Carattere",settingSize:"Dimensione testo",settingSpacing:"Interlinea",settingLetters:"Spaziatura lettere",settingTheme:"Tema colori",settingRuler:"Righello di lettura",rulerOff:"Off",rulerOn:"On",settingColWidth:"Larghezza lettura",ttsPlay:"Leggi",ttsPause:"Pausa",ttsResume:"Riprendi",ttsStop:"Stop",ttsSpeed:"Velocità",ttsbionic:"Bionic",ttsUnsupported:"Il tuo browser non supporta la sintesi vocale. Prova Chrome o Safari.",fontNormal:"Normale",fontDyslexic:"OpenDyslexic",themeDark:"✦ Premium",themeWarm:"☀️ Caldo",themeBlue:"🔵 Blu",themeContrast:"⚡ Contrasto",heroBadge:"AI Reading Operating System",heroTitle1:"Leggi senza sforzo,",heroTitle2:"vivi senza limiti.",heroSubtitle:"LexiEasy adatta ogni testo al tuo stile di lettura. Font adattivi, bionic reading, text-to-speech e AI — costruita per i 700 milioni di persone con dislessia nel mondo.",heroCta1:"Inizia gratis",heroCta2:"Scopri come funziona",stat1:"persone con\ndislessia",stat2:"lingue\nsupportate",stat3:"gratis,\nsempre",demoLabel:"Demo interattiva",demoTitle:"Incolla o carica il tuo testo",demoDesc:"Scrivi, incolla qualsiasi testo o carica un file .txt — e vedi subito come cambia con LexiEasy.",demoInputLabel:"Il tuo testo",demoUpload:"Carica .txt",demoClear:"✕ Cancella",demoCopy:"Copia",demoCopied:"Copiato! ✓",demoEmpty:"Il tuo testo apparirà qui formattato",demoChars:"caratteri",demoPlaceholder:"Incolla qui il tuo testo, o carica un file .txt…",demoFileTooLarge:"File troppo grande. Massimo 500KB.",tabStandard:"Standard",tabLexi:"LexiEasy",tabSimple:"✦ Semplifica",featuresLabel:"Funzionalità",featuresTitle:"6 strumenti che rendono ogni testo leggibile",featuresDesc:"Ogni dettaglio — font, colori, spaziatura — è regolabile da te. Perché la lettura ideale è quella su misura.",feat1Tag:"Font scientificamente validato",feat1Title:"Lettere impossibili da confondere",feat1Desc:"OpenDyslexic è stato progettato per eliminare la confusione tra b/d, p/q. Ogni lettera ha un peso unico nella parte bassa — il cervello non può capovolgerla. È la differenza tra leggere e decifrare.",feat1Link:"Prova il font nella demo",feat2Title:"Addio sfondo abbagliante",feat2Desc:"Il bianco puro affatica la vista di chi ha dislessia. Scegli tra temi caldi, freddi, scuri o ad alto contrasto — il tuo colore ideale cambia tutto.",feat3Title:"Nessuna riga che salta nell'occhio",feat3Desc:"Regola interlinea, spaziatura tra lettere e parole con uno slider. Più spazio riduce l'affollamento visivo.",feat4Title:"Funziona nella tua lingua",feat4Desc:"Italiano, inglese, spagnolo, francese, tedesco, portoghese — tutta l'interfaccia cambia con un click.",feat5Title:"Zero installazioni, zero attese",feat5Desc:"Apri il browser, sei già dentro. Le tue impostazioni si ricordano da soli, ovunque tu sia.",feat6Title:"Standard certificati, non promesse",feat6Desc:"Conforme WCAG 2.1 AA. Navigabile da tastiera, compatibile con screen reader. Non diciamo solo di essere accessibili — lo dimostriamo.",featuresCta:"Prova subito — è gratis",featuresCtaNote:"Nessuna registrazione richiesta",howLabel:"Come funziona",howTitle:"Semplice in 3 passi",step1Title:"Apri il sito",step1Desc:"Nessuna registrazione richiesta. Accedi subito e inizia a personalizzare la tua esperienza di lettura.",step2Title:"Personalizza",step2Desc:"Scegli font, colori, dimensione e spaziatura. Il tuo profilo viene salvato automaticamente.",step3Title:"Leggi meglio",step3Desc:"Incolla qualsiasi testo. Leggi più velocemente, con meno sforzo.",testimonialsLabel:"Testimonianze",testimonialsTitle:"Chi lo usa, lo ama",test1Text:'"Finalmente posso leggere senza sentire il mal di testa dopo 10 minuti. LexiEasy ha cambiato il mio rapporto con i libri."',test1Name:"Sofia, 28 anni",test1Role:"Studentessa universitaria, Italia",test2Text:'"Mio figlio ha la dislessia e lottava con ogni testo scolastico. Con LexiEasy legge da solo per la prima volta. È straordinario."',test2Name:"Marco, 41 anni",test2Role:"Genitore, Italia",test3Text:'"Come insegnante, consiglio LexiEasy a tutti i miei studenti con dislessia. La differenza nella fiducia in lettura è evidente."',test3Name:"Elena, 35 anni",test3Role:"Maestra, Spagna",ctaTitle:"Pronto a leggere diversamente?",ctaDesc:"Unisciti a milioni di persone in tutto il mondo che leggono meglio con LexiEasy. Gratuito, sempre.",ctaBtn:"Inizia ora — gratis",footerTagline:"Lettura accessibile per tutti, ovunque nel mondo.",footerMission:"Costruito con ❤️ per i 700 milioni di persone con dislessia nel mondo.",footerPrivacy:"Privacy",footerAccessibility:"Accessibilità",footerContact:"Contatti",footerAbout:"Chi siamo",footerCopyright:"© 2026 LexiEasy. Tutti i diritti riservati.",pageTitle:"LexiEasy — AI Reading Operating System",
+      },
+      en: {
+        skipLink:"Skip to main content",settingsBtn:"Settings",settingFont:"Font",settingSize:"Text size",settingSpacing:"Line height",settingLetters:"Letter spacing",settingTheme:"Color theme",settingRuler:"Reading ruler",rulerOff:"Off",rulerOn:"On",settingColWidth:"Reading width",ttsPlay:"Read",ttsPause:"Pause",ttsResume:"Resume",ttsStop:"Stop",ttsSpeed:"Speed",ttsbionic:"Bionic",ttsUnsupported:"Your browser doesn't support speech synthesis. Try Chrome or Safari.",fontNormal:"Normal",fontDyslexic:"OpenDyslexic",themeDark:"✦ Premium",themeWarm:"☀️ Warm",themeBlue:"🔵 Blue",themeContrast:"⚡ Contrast",heroBadge:"AI Reading Operating System",heroTitle1:"Read without effort,",heroTitle2:"live without limits.",heroSubtitle:"LexiEasy adapts every text to your reading style. Adaptive fonts, bionic reading, text-to-speech and AI — built for 700 million people with dyslexia.",heroCta1:"Start for free",heroCta2:"See how it works",stat1:"people with\ndyslexia",stat2:"languages\nsupported",stat3:"free,\nalways",demoLabel:"Interactive demo",demoTitle:"Paste or upload your text",demoDesc:"Write, paste any text or upload a .txt file — and instantly see how LexiEasy transforms it.",demoInputLabel:"Your text",demoUpload:"Upload .txt",demoClear:"✕ Clear",demoCopy:"Copy",demoCopied:"Copied! ✓",demoEmpty:"Your formatted text will appear here",demoChars:"characters",demoPlaceholder:"Paste your text here, or upload a .txt file…",demoFileTooLarge:"File too large. Maximum 500KB.",tabStandard:"Standard",tabLexi:"LexiEasy",tabSimple:"✦ Simplify",featuresLabel:"Features",featuresTitle:"6 tools that make every text readable",featuresDesc:"Every detail — font, colors, spacing — is adjustable by you. Because ideal reading is personalized reading.",feat1Tag:"Scientifically validated font",feat1Title:"Letters impossible to confuse",feat1Desc:"OpenDyslexic was designed to eliminate confusion between b/d, p/q. Each letter has a unique weight at the bottom — the brain simply cannot flip it. That's the difference between reading and deciphering.",feat1Link:"Try the font in the demo",feat2Title:"Goodbye glaring background",feat2Desc:"Pure white tires the eyes of people with dyslexia. Choose from warm, cool, dark or high-contrast themes.",feat3Title:"No more jumping lines",feat3Desc:"Adjust line height, letter and word spacing with a slider. More space reduces visual crowding.",feat4Title:"Works in your language",feat4Desc:"Italian, English, Spanish, French, German, Portuguese — the whole interface changes with one click.",feat5Title:"Zero installs, zero waiting",feat5Desc:"Open the browser, you're already in. Your settings are saved automatically, wherever you are.",feat6Title:"Certified standards, not promises",feat6Desc:"WCAG 2.1 AA compliant. Keyboard navigable, screen reader compatible.",featuresCta:"Try now — it's free",featuresCtaNote:"No sign-up required",howLabel:"How it works",howTitle:"Simple in 3 steps",step1Title:"Open the site",step1Desc:"No registration required. Access immediately and start customizing.",step2Title:"Customize",step2Desc:"Choose font, colors, size and spacing. Your profile is saved automatically.",step3Title:"Read better",step3Desc:"Paste any text. Read faster, with less effort.",testimonialsLabel:"Testimonials",testimonialsTitle:"Those who use it, love it",test1Text:'"Finally I can read without a headache after 10 minutes. LexiEasy changed my relationship with books."',test1Name:"Sofia, 28",test1Role:"University student, Italy",test2Text:'"My son has dyslexia and struggled with every school text. With LexiEasy he reads independently for the first time."',test2Name:"James, 41",test2Role:"Parent, United Kingdom",test3Text:'"As a teacher, I recommend LexiEasy to all my students with dyslexia. The difference in their reading confidence is remarkable."',test3Name:"Elena, 35",test3Role:"Teacher, Spain",ctaTitle:"Ready to read differently?",ctaDesc:"Join millions of people worldwide who read better with LexiEasy. Free, always.",ctaBtn:"Start now — free",footerTagline:"Accessible reading for everyone, everywhere.",footerMission:"Built with ❤️ for 700 million people with dyslexia worldwide.",footerPrivacy:"Privacy",footerAccessibility:"Accessibility",footerContact:"Contact",footerAbout:"About us",footerCopyright:"© 2026 LexiEasy. All rights reserved.",pageTitle:"LexiEasy — AI Reading Operating System",
+      },
+      es: {
+        skipLink:"Ir al contenido principal",settingsBtn:"Configuración",settingFont:"Fuente",settingSize:"Tamaño de texto",settingSpacing:"Interlineado",settingLetters:"Espaciado de letras",settingTheme:"Tema de colores",settingRuler:"Regla de lectura",rulerOff:"Off",rulerOn:"On",settingColWidth:"Ancho de lectura",ttsPlay:"Leer",ttsPause:"Pausa",ttsResume:"Continuar",ttsStop:"Stop",ttsSpeed:"Velocidad",ttsbionic:"Biónico",ttsUnsupported:"Tu navegador no soporta síntesis de voz. Prueba Chrome o Safari.",fontNormal:"Normal",fontDyslexic:"OpenDyslexic",themeDark:"✦ Premium",themeWarm:"☀️ Cálido",themeBlue:"🔵 Azul",themeContrast:"⚡ Contraste",heroBadge:"AI Reading Operating System",heroTitle1:"Lee sin esfuerzo,",heroTitle2:"vive sin límites.",heroSubtitle:"LexiEasy adapta cada texto a tu estilo de lectura. Fuentes adaptativas, bionic reading, text-to-speech e IA — construida para 700 millones de personas con dislexia.",heroCta1:"Empieza gratis",heroCta2:"Descubre cómo funciona",stat1:"personas con\ndislexia",stat2:"idiomas\nsoportados",stat3:"gratis,\nsiempre",demoLabel:"Demo interactiva",demoTitle:"Pega o carga tu texto",demoDesc:"Escribe, pega cualquier texto o carga un archivo .txt — y ve al instante cómo LexiEasy lo transforma.",demoInputLabel:"Tu texto",demoUpload:"Cargar .txt",demoClear:"✕ Borrar",demoCopy:"Copiar",demoCopied:"¡Copiado! ✓",demoEmpty:"Tu texto formateado aparecerá aquí",demoChars:"caracteres",demoPlaceholder:"Pega tu texto aquí, o carga un archivo .txt…",demoFileTooLarge:"Archivo demasiado grande. Máximo 500KB.",tabStandard:"Estándar",tabLexi:"LexiEasy",tabSimple:"✦ Simplificar",featuresLabel:"Funcionalidades",featuresTitle:"6 herramientas que hacen legible cualquier texto",featuresDesc:"Cada detalle — fuente, colores, espaciado — es ajustable por ti. Porque la lectura ideal es la personalizada.",feat1Tag:"Fuente científicamente validada",feat1Title:"Letras imposibles de confundir",feat1Desc:"OpenDyslexic fue diseñado para eliminar la confusión entre b/d, p/q. Cada letra tiene un peso único en la parte baja.",feat1Link:"Prueba la fuente en la demo",feat2Title:"Adiós fondo deslumbrante",feat2Desc:"El blanco puro cansa la vista de las personas con dislexia. Elige entre temas cálidos, fríos, oscuros o de alto contraste.",feat3Title:"Ninguna línea que salte a la vista",feat3Desc:"Ajusta el interlineado, espaciado de letras y palabras. Más espacio reduce la saturación visual.",feat4Title:"Funciona en tu idioma",feat4Desc:"Italiano, inglés, español, francés, alemán, portugués — toda la interfaz cambia con un clic.",feat5Title:"Cero instalaciones, cero espera",feat5Desc:"Abre el navegador, ya estás dentro. Tu configuración se recuerda automáticamente.",feat6Title:"Estándares certificados",feat6Desc:"Conforme WCAG 2.1 AA. Navegable con teclado, compatible con lectores de pantalla.",featuresCta:"Prueba ahora — es gratis",featuresCtaNote:"Sin registro requerido",howLabel:"Cómo funciona",howTitle:"Simple en 3 pasos",step1Title:"Abre el sitio",step1Desc:"Sin registro. Accede directamente y empieza a personalizar.",step2Title:"Personaliza",step2Desc:"Elige fuente, colores, tamaño y espaciado. Tu perfil se guarda automáticamente.",step3Title:"Lee mejor",step3Desc:"Pega cualquier texto. Lee más rápido, con menos esfuerzo.",testimonialsLabel:"Testimonios",testimonialsTitle:"Quienes lo usan, lo aman",test1Text:'"Por fin puedo leer sin dolor de cabeza después de 10 minutos. LexiEasy cambió mi relación con los libros."',test1Name:"Sofía, 28 años",test1Role:"Estudiante universitaria, Italia",test2Text:'"Mi hijo tiene dislexia y luchaba con cada texto escolar. Con LexiEasy lee solo por primera vez."',test2Name:"Marcos, 41 años",test2Role:"Padre, Italia",test3Text:'"Como profesora, recomiendo LexiEasy a todos mis alumnos con dislexia. La diferencia en su confianza lectora es notable."',test3Name:"Elena, 35 años",test3Role:"Maestra, España",ctaTitle:"¿Listo para leer diferente?",ctaDesc:"Únete a millones de personas en todo el mundo que leen mejor con LexiEasy. Gratis, siempre.",ctaBtn:"Empieza ahora — gratis",footerTagline:"Lectura accesible para todos, en cualquier lugar.",footerMission:"Hecho con ❤️ para los 700 millones de personas con dislexia en el mundo.",footerPrivacy:"Privacidad",footerAccessibility:"Accesibilidad",footerContact:"Contacto",footerAbout:"Quiénes somos",footerCopyright:"© 2026 LexiEasy. Todos los derechos reservados.",pageTitle:"LexiEasy — AI Reading Operating System",
+      },
+      fr: {
+        skipLink:"Aller au contenu principal",settingsBtn:"Paramètres",settingFont:"Police",settingSize:"Taille du texte",settingSpacing:"Interligne",settingLetters:"Espacement des lettres",settingTheme:"Thème de couleurs",settingRuler:"Règle de lecture",rulerOff:"Off",rulerOn:"On",settingColWidth:"Largeur de lecture",ttsPlay:"Lire",ttsPause:"Pause",ttsResume:"Reprendre",ttsStop:"Stop",ttsSpeed:"Vitesse",ttsbionic:"Bionique",ttsUnsupported:"Votre navigateur ne supporte pas la synthèse vocale. Essayez Chrome ou Safari.",fontNormal:"Normal",fontDyslexic:"OpenDyslexic",themeDark:"✦ Premium",themeWarm:"☀️ Chaud",themeBlue:"🔵 Bleu",themeContrast:"⚡ Contraste",heroBadge:"AI Reading Operating System",heroTitle1:"Lisez sans effort,",heroTitle2:"vivez sans limites.",heroSubtitle:"LexiEasy adapte chaque texte à votre style de lecture. Polices adaptatives, bionic reading, synthèse vocale et IA — conçue pour 700 millions de personnes dyslexiques.",heroCta1:"Commencer gratuitement",heroCta2:"Découvrez comment ça marche",stat1:"personnes\ndyslexiques",stat2:"langues\nsupportées",stat3:"gratuit,\ntoujours",demoLabel:"Démo interactive",demoTitle:"Collez ou chargez votre texte",demoDesc:"Écrivez, collez n'importe quel texte ou chargez un fichier .txt — et voyez instantanément comment LexiEasy le transforme.",demoInputLabel:"Votre texte",demoUpload:"Charger .txt",demoClear:"✕ Effacer",demoCopy:"Copier",demoCopied:"Copié ! ✓",demoEmpty:"Votre texte formaté apparaîtra ici",demoChars:"caractères",demoPlaceholder:"Collez votre texte ici, ou chargez un fichier .txt…",demoFileTooLarge:"Fichier trop volumineux. Maximum 500Ko.",tabStandard:"Standard",tabLexi:"LexiEasy",tabSimple:"✦ Simplifier",featuresLabel:"Fonctionnalités",featuresTitle:"6 outils qui rendent chaque texte lisible",featuresDesc:"Chaque détail — police, couleurs, espacement — est réglable par vous.",feat1Tag:"Police scientifiquement validée",feat1Title:"Des lettres impossibles à confondre",feat1Desc:"OpenDyslexic a été conçu pour éliminer la confusion entre b/d, p/q. Chaque lettre a un poids unique en bas.",feat1Link:"Essayez la police dans la démo",feat2Title:"Fini l'écran aveuglant",feat2Desc:"Le blanc pur fatigue les yeux des personnes dyslexiques. Choisissez des thèmes chauds, froids, sombres ou à contraste élevé.",feat3Title:"Plus aucune ligne qui saute aux yeux",feat3Desc:"Ajustez l'interligne, l'espacement des lettres et des mots avec un curseur.",feat4Title:"Fonctionne dans votre langue",feat4Desc:"Italien, anglais, espagnol, français, allemand, portugais — tout l'interface change en un clic.",feat5Title:"Zéro installation, zéro attente",feat5Desc:"Ouvrez le navigateur, vous êtes déjà dedans. Vos paramètres sont mémorisés automatiquement.",feat6Title:"Normes certifiées",feat6Desc:"Conforme WCAG 2.1 AA. Navigation au clavier, compatible avec les lecteurs d'écran.",featuresCta:"Essayez maintenant — c'est gratuit",featuresCtaNote:"Aucune inscription requise",howLabel:"Comment ça marche",howTitle:"Simple en 3 étapes",step1Title:"Ouvrez le site",step1Desc:"Aucune inscription requise. Accédez directement et commencez à personnaliser.",step2Title:"Personnalisez",step2Desc:"Choisissez polices, couleurs, taille et espacement. Votre profil est sauvegardé automatiquement.",step3Title:"Lisez mieux",step3Desc:"Collez n'importe quel texte. Lisez plus vite, avec moins d'effort.",testimonialsLabel:"Témoignages",testimonialsTitle:"Ceux qui l'utilisent l'adorent",test1Text:'"Enfin je peux lire sans avoir mal à la tête après 10 minutes. LexiEasy a changé ma relation avec les livres."',test1Name:"Sofia, 28 ans",test1Role:"Étudiante universitaire, Italie",test2Text:'"Mon fils est dyslexique et luttait avec chaque texte scolaire. Avec LexiEasy il lit seul pour la première fois."',test2Name:"James, 41 ans",test2Role:"Parent, Royaume-Uni",test3Text:'"En tant qu\'enseignante, je recommande LexiEasy à tous mes élèves dyslexiques."',test3Name:"Elena, 35 ans",test3Role:"Enseignante, Espagne",ctaTitle:"Prêt à lire autrement ?",ctaDesc:"Rejoignez des millions de personnes dans le monde qui lisent mieux avec LexiEasy. Gratuit, toujours.",ctaBtn:"Commencez maintenant — gratuit",footerTagline:"Lecture accessible pour tous, partout dans le monde.",footerMission:"Fait avec ❤️ pour les 700 millions de personnes dyslexiques.",footerPrivacy:"Confidentialité",footerAccessibility:"Accessibilité",footerContact:"Contact",footerAbout:"Qui sommes-nous",footerCopyright:"© 2026 LexiEasy. Tous droits réservés.",pageTitle:"LexiEasy — AI Reading Operating System",
+      },
+      de: {
+        skipLink:"Zum Hauptinhalt springen",settingsBtn:"Einstellungen",settingFont:"Schriftart",settingSize:"Textgröße",settingSpacing:"Zeilenabstand",settingLetters:"Buchstabenabstand",settingTheme:"Farbthema",settingRuler:"Leselineal",rulerOff:"Aus",rulerOn:"An",settingColWidth:"Lesebreite",ttsPlay:"Vorlesen",ttsPause:"Pause",ttsResume:"Weiter",ttsStop:"Stop",ttsSpeed:"Tempo",ttsbionic:"Bionisch",ttsUnsupported:"Dein Browser unterstützt keine Sprachausgabe. Versuche Chrome oder Safari.",fontNormal:"Normal",fontDyslexic:"OpenDyslexic",themeDark:"✦ Premium",themeWarm:"☀️ Warm",themeBlue:"🔵 Blau",themeContrast:"⚡ Hoher Kontrast",heroBadge:"AI Reading Operating System",heroTitle1:"Lesen ohne Anstrengung,",heroTitle2:"leben ohne Grenzen.",heroSubtitle:"LexiEasy passt jeden Text an Ihren Lesestil an. Adaptive Schriften, Bionic Reading, Sprachausgabe und KI — für 700 Millionen Menschen mit Legasthenie.",heroCta1:"Kostenlos starten",heroCta2:"So funktioniert es",stat1:"Menschen mit\nLegasthenie",stat2:"unterstützte\nSprachen",stat3:"kostenlos,\nimmer",demoLabel:"Interaktive Demo",demoTitle:"Text einfügen oder hochladen",demoDesc:"Schreibe, füge einen Text ein oder lade eine .txt-Datei hoch — und sieh sofort, wie LexiEasy ihn verwandelt.",demoInputLabel:"Dein Text",demoUpload:".txt hochladen",demoClear:"✕ Löschen",demoCopy:"Kopieren",demoCopied:"Kopiert! ✓",demoEmpty:"Dein formatierter Text erscheint hier",demoChars:"Zeichen",demoPlaceholder:"Füge deinen Text hier ein, oder lade eine .txt-Datei hoch…",demoFileTooLarge:"Datei zu groß. Maximal 500KB.",tabStandard:"Standard",tabLexi:"LexiEasy",tabSimple:"✦ Vereinfachen",featuresLabel:"Funktionen",featuresTitle:"6 Werkzeuge, die jeden Text lesbar machen",featuresDesc:"Jedes Detail — Schrift, Farben, Abstände — ist einstellbar. Denn ideales Lesen ist maßgeschneidertes Lesen.",feat1Tag:"Wissenschaftlich validierte Schrift",feat1Title:"Buchstaben, die man unmöglich verwechseln kann",feat1Desc:"OpenDyslexic wurde entwickelt, um Verwechslungen zwischen b/d, p/q zu eliminieren.",feat1Link:"Schrift in der Demo ausprobieren",feat2Title:"Schluss mit blendenden Bildschirmen",feat2Desc:"Reines Weiß ermüdet die Augen von Menschen mit Legasthenie. Wähle warme, kühle, dunkle oder kontrastreiche Themen.",feat3Title:"Keine springenden Zeilen mehr",feat3Desc:"Zeilen-, Buchstaben- und Wortabstand per Schieberegler anpassen.",feat4Title:"Funktioniert in deiner Sprache",feat4Desc:"Italienisch, Englisch, Spanisch, Französisch, Deutsch, Portugiesisch — die Oberfläche wechselt mit einem Klick.",feat5Title:"Null Installationen, null Wartezeit",feat5Desc:"Browser öffnen, schon bist du drin. Deine Einstellungen werden automatisch gespeichert.",feat6Title:"Zertifizierte Standards",feat6Desc:"WCAG 2.1 AA konform. Tastaturnavigation, Screenreader-kompatibel.",featuresCta:"Jetzt ausprobieren — kostenlos",featuresCtaNote:"Keine Registrierung erforderlich",howLabel:"So funktioniert es",howTitle:"Einfach in 3 Schritten",step1Title:"Website öffnen",step1Desc:"Keine Registrierung erforderlich. Sofort einsteigen und anpassen.",step2Title:"Personalisieren",step2Desc:"Schriftart, Farben, Größe und Abstand wählen. Dein Profil wird automatisch gespeichert.",step3Title:"Besser lesen",step3Desc:"Beliebigen Text einfügen. Schneller lesen, weniger Anstrengung.",testimonialsLabel:"Erfahrungsberichte",testimonialsTitle:"Wer es nutzt, liebt es",test1Text:'"Endlich kann ich lesen, ohne nach 10 Minuten Kopfschmerzen zu bekommen. LexiEasy hat mein Verhältnis zu Büchern verändert."',test1Name:"Sofia, 28",test1Role:"Studentin, Italien",test2Text:'"Mein Sohn hat Legasthenie und kämpfte mit jedem Schultext. Mit LexiEasy liest er zum ersten Mal selbstständig."',test2Name:"James, 41",test2Role:"Elternteil, Vereinigtes Königreich",test3Text:'"Als Lehrerin empfehle ich LexiEasy allen meinen Schülern mit Legasthenie."',test3Name:"Elena, 35",test3Role:"Lehrerin, Spanien",ctaTitle:"Bereit, anders zu lesen?",ctaDesc:"Schließe dich Millionen Menschen weltweit an, die mit LexiEasy besser lesen. Kostenlos, immer.",ctaBtn:"Jetzt starten — kostenlos",footerTagline:"Barrierefreies Lesen für alle, überall auf der Welt.",footerMission:"Mit ❤️ für 700 Millionen Menschen mit Legasthenie weltweit.",footerPrivacy:"Datenschutz",footerAccessibility:"Barrierefreiheit",footerContact:"Kontakt",footerAbout:"Über uns",footerCopyright:"© 2026 LexiEasy. Alle Rechte vorbehalten.",pageTitle:"LexiEasy — AI Reading Operating System",
+      },
+      pt: {
+        skipLink:"Ir para o conteúdo principal",settingsBtn:"Configurações",settingFont:"Fonte",settingSize:"Tamanho do texto",settingSpacing:"Espaçamento entre linhas",settingLetters:"Espaçamento entre letras",settingTheme:"Tema de cores",settingRuler:"Régua de leitura",rulerOff:"Off",rulerOn:"On",settingColWidth:"Largura de leitura",ttsPlay:"Ler",ttsPause:"Pausa",ttsResume:"Continuar",ttsStop:"Stop",ttsSpeed:"Velocidade",ttsbionic:"Biónico",ttsUnsupported:"Seu navegador não suporta síntese de voz. Tente Chrome ou Safari.",fontNormal:"Normal",fontDyslexic:"OpenDyslexic",themeDark:"✦ Premium",themeWarm:"☀️ Quente",themeBlue:"🔵 Azul",themeContrast:"⚡ Alto Contraste",heroBadge:"AI Reading Operating System",heroTitle1:"Leia sem esforço,",heroTitle2:"viva sem limites.",heroSubtitle:"LexiEasy adapta cada texto ao seu estilo de leitura. Fontes adaptativas, bionic reading, text-to-speech e IA — para 700 milhões de pessoas com dislexia.",heroCta1:"Começar grátis",heroCta2:"Veja como funciona",stat1:"pessoas com\ndislexia",stat2:"idiomas\nsuportados",stat3:"grátis,\nsempre",demoLabel:"Demo interativa",demoTitle:"Cole ou carregue o seu texto",demoDesc:"Escreva, cole qualquer texto ou carregue um arquivo .txt — e veja imediatamente como o LexiEasy o transforma.",demoInputLabel:"O seu texto",demoUpload:"Carregar .txt",demoClear:"✕ Limpar",demoCopy:"Copiar",demoCopied:"Copiado! ✓",demoEmpty:"O seu texto formatado aparecerá aqui",demoChars:"caracteres",demoPlaceholder:"Cole o seu texto aqui, ou carregue um arquivo .txt…",demoFileTooLarge:"Arquivo muito grande. Máximo 500KB.",tabStandard:"Padrão",tabLexi:"LexiEasy",tabSimple:"✦ Simplificar",featuresLabel:"Funcionalidades",featuresTitle:"6 ferramentas que tornam qualquer texto legível",featuresDesc:"Cada detalhe — fonte, cores, espaçamento — é ajustável por você.",feat1Tag:"Fonte cientificamente validada",feat1Title:"Letras impossíveis de confundir",feat1Desc:"OpenDyslexic foi projetado para eliminar a confusão entre b/d, p/q.",feat1Link:"Experimente a fonte na demo",feat2Title:"Adeus fundo ofuscante",feat2Desc:"O branco puro cansa os olhos de quem tem dislexia. Escolha entre temas quentes, frios, escuros ou de alto contraste.",feat3Title:"Nenhuma linha saltando aos olhos",feat3Desc:"Ajuste o espaçamento entre linhas, letras e palavras com um controle deslizante.",feat4Title:"Funciona no seu idioma",feat4Desc:"Italiano, inglês, espanhol, francês, alemão, português — toda a interface muda com um clique.",feat5Title:"Zero instalações, zero espera",feat5Desc:"Abra o navegador, você já está dentro. Suas configurações são lembradas automaticamente.",feat6Title:"Padrões certificados",feat6Desc:"Conformidade WCAG 2.1 AA. Navegável por teclado, compatível com leitores de tela.",featuresCta:"Experimente agora — é gratuito",featuresCtaNote:"Sem cadastro necessário",howLabel:"Como funciona",howTitle:"Simples em 3 passos",step1Title:"Abra o site",step1Desc:"Sem cadastro necessário. Acesse diretamente e comece a personalizar.",step2Title:"Personalize",step2Desc:"Escolha fontes, cores, tamanho e espaçamento. Seu perfil é salvo automaticamente.",step3Title:"Leia melhor",step3Desc:"Cole qualquer texto. Leia mais rápido, com menos esforço.",testimonialsLabel:"Depoimentos",testimonialsTitle:"Quem usa, ama",test1Text:'"Finalmente consigo ler sem dor de cabeça depois de 10 minutos. LexiEasy mudou minha relação com os livros."',test1Name:"Sofia, 28 anos",test1Role:"Estudante universitária, Itália",test2Text:'"Meu filho tem dislexia e lutava com cada texto escolar. Com LexiEasy ele lê sozinho pela primeira vez."',test2Name:"James, 41 anos",test2Role:"Pai, Reino Unido",test3Text:'"Como professora, recomendo LexiEasy a todos os meus alunos com dislexia."',test3Name:"Elena, 35 anos",test3Role:"Professora, Espanha",ctaTitle:"Pronto para ler de forma diferente?",ctaDesc:"Junte-se a milhões de pessoas em todo o mundo que leem melhor com LexiEasy. Gratuito, sempre.",ctaBtn:"Comece agora — grátis",footerTagline:"Leitura acessível para todos, em qualquer lugar do mundo.",footerMission:"Feito com ❤️ para os 700 milhões de pessoas com dislexia no mundo.",footerPrivacy:"Privacidade",footerAccessibility:"Acessibilidade",footerContact:"Contato",footerAbout:"Sobre nós",footerCopyright:"© 2026 LexiEasy. Todos os direitos reservados.",pageTitle:"LexiEasy — AI Reading Operating System",
+      },
+    };
+
+    let currentLang = "it";
+
+    function setLang(lang) {
+      currentLang = lang;
+      const t = T[lang];
+      document.querySelectorAll("[data-key]").forEach(el => {
+        const key = el.getAttribute("data-key");
+        if (t[key] !== undefined) el.textContent = t[key];
+      });
+      document.querySelectorAll("[data-key-placeholder]").forEach(el => {
+        const key = el.getAttribute("data-key-placeholder");
+        if (t[key] !== undefined) el.placeholder = t[key];
+      });
+      document.documentElement.lang = lang;
+      document.title = t.pageTitle;
+      document.querySelectorAll(".lang-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("data-lang") === lang);
+      });
+      const input = document.getElementById("demo-input");
+      const counter = document.getElementById("demo-counter");
+      if (input && counter) {
+        counter.innerHTML = input.value.length + " <span data-key='demoChars'>" + (t.demoChars||"caratteri") + "</span>";
+      }
+      try { localStorage.setItem("lexieasy-lang", lang); } catch(e) {}
+    }
+
+    function toggleSettings() {
+      const panel = document.getElementById("settings-panel");
+      const btn = document.getElementById("settings-toggle-btn");
+      const open = panel.classList.toggle("open");
+      btn.setAttribute("aria-expanded", open);
+    }
+
+    function setFont(type) {
+      document.body.classList.toggle("dyslexic-font", type === "dyslexic");
+      document.querySelectorAll(".font-btn").forEach(b => b.classList.remove("active"));
+      const target = type === "dyslexic" ? "fontDyslexic" : "fontNormal";
+      document.querySelector(`.font-btn[data-key="${target}"]`)?.classList.add("active");
+      try { localStorage.setItem("lexieasy-font", type); } catch(e) {}
+    }
+
+    function setFontSize(val) {
+      document.documentElement.style.setProperty("--font-size", val + "px");
+      document.getElementById("font-size-value").textContent = val + "px";
+      try { localStorage.setItem("lexieasy-fontsize", val); } catch(e) {}
+    }
+
+    function setLineHeight(val) {
+      document.documentElement.style.setProperty("--line-height", val);
+      document.getElementById("line-height-value").textContent = parseFloat(val).toFixed(1);
+      try { localStorage.setItem("lexieasy-lineheight", val); } catch(e) {}
+    }
+
+    function setLetterSpacing(val) {
+      document.documentElement.style.setProperty("--letter-spacing", val + "em");
+      document.getElementById("letter-spacing-value").textContent = parseFloat(val).toFixed(2) + "em";
+      try { localStorage.setItem("lexieasy-letterspacing", val); } catch(e) {}
+    }
+
+    function setTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      document.querySelectorAll(".theme-btn").forEach(b => b.classList.remove("active"));
+      const map = {"": "themeDark", "warm": "themeWarm", "blue": "themeBlue", "contrast": "themeContrast"};
+      document.querySelector(`.theme-btn[data-key="${map[theme]}"]`)?.classList.add("active");
+      try { localStorage.setItem("lexieasy-theme", theme); } catch(e) {}
+    }
+
+    function escHtml(s) {
+      return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+
+    let demoMode = "lexi";
+    let bionicEnabled = false;
+
+    function setDemoMode(mode) {
+      demoMode = mode;
+      stopTTS();
+      document.querySelectorAll(".demo-tab").forEach(b => b.classList.remove("active"));
+      const tabId = mode === "standard" ? "tab-standard" : mode === "simple" ? "tab-simple" : "tab-lexi";
+      document.getElementById(tabId).classList.add("active");
+      updateDemoOutput();
+    }
+
+
+    // ── AI Text Simplification ────────────────────────────────
+    async function simplifyWithAI(text) {
+      const output = document.getElementById("demo-output");
+      const empty = document.getElementById("demo-empty");
+      if (empty && empty.parentNode === output) output.removeChild(empty);
+
+      output.innerHTML = `<div class="ai-loading"><div class="ai-spinner"></div><span>Semplificazione AI in corso…</span></div>`;
+
+      try {
+        const res = await fetch("/.netlify/functions/simplify", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ text, lang: currentLang }),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          output.innerHTML = `<div class="ai-loading"><span style="color:var(--accent)">⚠ ${escHtml(data.error || "Errore server")}</span></div>`;
+          return null;
+        }
+
+        return data.simplified || "";
+
+      } catch(e) {
+        output.innerHTML = `<div class="ai-loading"><span style="color:var(--accent)">⚠ ${escHtml(e.message)}</span></div>`;
+        return null;
+      }
+    }
+
+    function toggleBionic() {
+      bionicEnabled = !bionicEnabled;
+      const btn = document.getElementById("bionic-btn");
+      btn.classList.toggle("is-active", bionicEnabled);
+      btn.setAttribute("aria-pressed", bionicEnabled);
+      stopTTS();
+      updateDemoOutput();
+    }
+
+    function bionicWordHtml(word) {
+      if (word.length <= 1) return word;
+      const n = Math.max(1, Math.ceil(word.length * 0.42));
+      return "<strong>" + word.slice(0, n) + "</strong>" + word.slice(n);
+    }
+
+    function renderOutputHtml(rawText) {
+      if (demoMode === "standard") return escHtml(rawText).replace(/\n/g, "<br>");
+      // "simple" mode is handled asynchronously in updateDemoOutput
+      let idx = 0;
+      const tokens = rawText.split(/(\s+)/);
+      return tokens.map(tok => {
+        if (/^\s+$/.test(tok)) return tok.replace(/\n/g, "<br>");
+        const safe = escHtml(tok);
+        const inner = bionicEnabled ? bionicWordHtml(safe) : safe;
+        return `<span class="tts-word" data-i="${idx++}">${inner}</span>`;
+      }).join("");
+    }
+
+    let simplifyDebounce = null;
+
+    function updateDemoOutput() {
+      const input = document.getElementById("demo-input");
+      const output = document.getElementById("demo-output");
+      const empty = document.getElementById("demo-empty");
+      const counter = document.getElementById("demo-counter");
+      const raw = input.value;
+      const t = T[currentLang];
+      counter.innerHTML = raw.length + " <span>" + (t.demoChars||"caratteri") + "</span>";
+
+      if (!raw.trim()) {
+        output.className = "lexi-mode";
+        output.innerHTML = "";
+        if (empty) output.appendChild(empty);
+        return;
+      }
+
+      if (demoMode === "simple") {
+        // AI mode: debounce 800ms then call API
+        clearTimeout(simplifyDebounce);
+        simplifyDebounce = setTimeout(async () => {
+          const result = await simplifyWithAI(raw);
+          if (result === null) return; // error already shown
+          output.className = "lexi-mode ai-result";
+          output.innerHTML = result
+            .split(/\n+/)
+            .map(line => line.trim())
+            .filter(Boolean)
+            .map(line => `<p>${escHtml(line)}</p>`)
+            .join("");
+        }, 800);
+        return;
+      }
+
+      output.className = demoMode === "standard" ? "standard-mode" : "lexi-mode";
+      if (bionicEnabled && demoMode !== "standard") output.classList.add("bionic-mode");
+      if (empty && empty.parentNode === output) output.removeChild(empty);
+      output.innerHTML = renderOutputHtml(raw);
+    }
+
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (file.size > 500000) {
+        alert((T[currentLang].demoFileTooLarge) || "File troppo grande. Massimo 500KB.");
+        event.target.value = ""; return;
+      }
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        document.getElementById("demo-input").value = e.target.result;
+        updateDemoOutput();
+      };
+      reader.readAsText(file, "UTF-8");
+      event.target.value = "";
+    }
+
+    function clearDemo() {
+      stopTTS();
+      const input = document.getElementById("demo-input");
+      const output = document.getElementById("demo-output");
+      const empty = document.getElementById("demo-empty");
+      input.value = "";
+      output.innerHTML = "";
+      if (empty) output.appendChild(empty);
+      document.getElementById("demo-counter").innerHTML = "0 <span>" + (T[currentLang].demoChars||"caratteri") + "</span>";
+      input.focus();
+    }
+
+    function copyOutput() {
+      const output = document.getElementById("demo-output");
+      const btn = document.getElementById("copy-btn");
+      const empty = document.getElementById("demo-empty");
+      if (!output.innerText.trim() || empty?.parentNode === output) return;
+      navigator.clipboard.writeText(output.innerText.trim()).then(() => {
+        btn.textContent = T[currentLang].demoCopied || "Copiato! ✓";
+        setTimeout(() => { btn.textContent = T[currentLang].demoCopy || "Copia"; }, 2000);
+      }).catch(() => {
+        const r = document.createRange();
+        r.selectNodeContents(output);
+        window.getSelection().removeAllRanges();
+        window.getSelection().addRange(r);
+        document.execCommand("copy");
+        window.getSelection().removeAllRanges();
+      });
+    }
+
+    // TTS
+    const synth = window.speechSynthesis || null;
+    let ttsRate = 1.0, ttsPlaying = false, ttsUtterance = null;
+    const LANG_CODES = {it:"it-IT",en:"en-GB",es:"es-ES",fr:"fr-FR",de:"de-DE",pt:"pt-PT"};
+    // Preferred voice name substrings per language (checked in order)
+    const LANG_VOICE_HINTS = {
+      it: ["alice","federica","luca","paola","italiana","italian","it-IT","it_IT"],
+      en: ["daniel","kate","serena","english","en-GB","en-US","en_GB"],
+      es: ["monica","jorge","español","spanish","es-ES","es_ES"],
+      fr: ["amélie","thomas","marie","français","french","fr-FR","fr_FR"],
+      de: ["anna","yannick","deutsch","german","de-DE","de_DE"],
+      pt: ["joana","luciana","português","portuguese","pt-PT","pt-BR","pt_PT"],
+    };
+
+    function getBestVoice(lang) {
+      if (!synth) return null;
+      const voices = synth.getVoices();
+      if (!voices.length) return null;
+      const code = LANG_CODES[lang] || "it-IT";
+      const hints = LANG_VOICE_HINTS[lang] || [];
+      // 1. Exact match on lang code
+      let v = voices.find(v => v.lang === code);
+      if (v) return v;
+      // 2. Prefix match (e.g. "it" matches "it-IT")
+      const prefix = code.split("-")[0].toLowerCase();
+      // Try hints first
+      for (const hint of hints) {
+        v = voices.find(v => v.lang.toLowerCase().startsWith(prefix) && v.name.toLowerCase().includes(hint));
+        if (v) return v;
+      }
+      // 3. Any voice whose lang starts with the prefix
+      v = voices.find(v => v.lang.toLowerCase().startsWith(prefix));
+      return v || null;
+    }
+
+    function toggleTTS() {
+      if (!synth) { alert(T[currentLang].ttsUnsupported || "Il browser non supporta la sintesi vocale."); return; }
+      if (synth.speaking && !synth.paused) { synth.pause(); ttsPlaying = false; updateTTSUI("paused"); return; }
+      if (synth.paused) { synth.resume(); ttsPlaying = true; updateTTSUI("playing"); return; }
+      startTTS();
+    }
+
+    function startTTS() {
+      if (!synth) return;
+      const output = document.getElementById("demo-output");
+      const empty = document.getElementById("demo-empty");
+      if (!output.innerText.trim() || empty?.parentNode === output) return;
+      if (demoMode === "standard") setDemoMode("lexi");
+      synth.cancel();
+      clearTTSHighlight();
+      const fullText = output.innerText;
+
+      const doSpeak = () => {
+        ttsUtterance = new SpeechSynthesisUtterance(fullText);
+        ttsUtterance.rate = ttsRate;
+        ttsUtterance.lang = LANG_CODES[currentLang] || "it-IT";
+        const bestVoice = getBestVoice(currentLang);
+        if (bestVoice) ttsUtterance.voice = bestVoice;
+        const wordSpans = output.querySelectorAll(".tts-word");
+        ttsUtterance.onboundary = function(e) {
+          if (e.name !== "word") return;
+          clearTTSHighlight();
+          let pos = 0;
+          for (const span of wordSpans) {
+            const len = span.innerText.length;
+            if (pos + len > e.charIndex) { span.classList.add("tts-active"); span.scrollIntoView({block:"nearest",behavior:"smooth"}); break; }
+            pos += len + 1;
+          }
+        };
+        ttsUtterance.onend = ttsUtterance.onerror = function() { clearTTSHighlight(); ttsPlaying = false; updateTTSUI("stopped"); };
+        synth.speak(ttsUtterance);
+        ttsPlaying = true;
+        updateTTSUI("playing");
+      };
+
+      // Voices may not be loaded yet on first call
+      if (synth.getVoices().length > 0) {
+        doSpeak();
+      } else {
+        synth.onvoiceschanged = () => { synth.onvoiceschanged = null; doSpeak(); };
+      }
+    }
+
+    function stopTTS() {
+      if (!synth) return;
+      synth.cancel();
+      clearTTSHighlight();
+      ttsPlaying = false;
+      updateTTSUI("stopped");
+    }
+
+    function setTTSRate(val) {
+      ttsRate = parseFloat(val);
+      document.getElementById("tts-speed-val").textContent = parseFloat(val).toFixed(1) + "×";
+      if (synth?.speaking) startTTS();
+    }
+
+    function clearTTSHighlight() {
+      document.querySelectorAll(".tts-word.tts-active").forEach(w => w.classList.remove("tts-active"));
+    }
+
+    function updateTTSUI(state) {
+      const playBtn = document.getElementById("tts-play-btn");
+      const stopBtn = document.getElementById("tts-stop-btn");
+      const t = T[currentLang];
+      if (!playBtn) return;
+      if (state === "playing") {
+        playBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg> <span>${t.ttsPause||"Pausa"}</span>`;
+        playBtn.classList.add("is-active"); stopBtn.disabled = false;
+      } else if (state === "paused") {
+        playBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg> <span>${t.ttsResume||"Riprendi"}</span>`;
+        playBtn.classList.remove("is-active"); stopBtn.disabled = false;
+      } else {
+        playBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg> <span>${t.ttsPlay||"Leggi"}</span>`;
+        playBtn.classList.remove("is-active"); stopBtn.disabled = true;
+      }
+    }
+
+    // Reading Ruler
+    const ruler = document.createElement("div");
+    ruler.className = "reading-ruler";
+    ruler.setAttribute("aria-hidden", "true");
+    document.body.appendChild(ruler);
+    document.addEventListener("mousemove", function(e) {
+      if (!document.body.classList.contains("ruler-active")) return;
+      const fs = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--font-size")) || 18;
+      const lh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--line-height")) || 1.8;
+      const h = Math.round(fs * lh * 1.15);
+      ruler.style.height = h + "px";
+      ruler.style.top = (e.clientY - h / 2) + "px";
+    });
+
+    function setRuler(on) {
+      document.body.classList.toggle("ruler-active", on);
+      document.querySelectorAll(".ruler-btn").forEach((b, i) => b.classList.toggle("active", on ? i===1 : i===0));
+      try { localStorage.setItem("lexieasy-ruler", on); } catch(e) {}
+    }
+
+    function setColWidth(val) {
+      document.getElementById("demo-output").style.maxWidth = val + "px";
+      document.getElementById("col-width-value").textContent = val + "px";
+      try { localStorage.setItem("lexieasy-colwidth", val); } catch(e) {}
+    }
+
+    // Scroll reveal
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => { if (entry.isIntersecting) { entry.target.classList.add("visible"); observer.unobserve(entry.target); } });
+    }, { threshold: 0.12 });
+    document.querySelectorAll(".reveal").forEach(el => observer.observe(el));
+
+    // Init
+    (function init() {
+      try {
+        const lang     = localStorage.getItem("lexieasy-lang") || "it";
+        const font     = localStorage.getItem("lexieasy-font") || "normal";
+        const size     = localStorage.getItem("lexieasy-fontsize") || "18";
+        const lh       = localStorage.getItem("lexieasy-lineheight") || "1.8";
+        const ls       = localStorage.getItem("lexieasy-letterspacing") || "0.04";
+        const theme    = localStorage.getItem("lexieasy-theme") || "";
+        const rulerOn  = localStorage.getItem("lexieasy-ruler") === "true";
+        const colWidth = localStorage.getItem("lexieasy-colwidth") || "680";
+
+        setLang(lang); setFont(font); setFontSize(size); setLineHeight(lh);
+        setLetterSpacing(ls); setTheme(theme);
+        if (rulerOn) setRuler(true);
+
+        document.getElementById("font-size-slider").value = size;
+        document.getElementById("line-height-slider").value = lh;
+        document.getElementById("letter-spacing-slider").value = ls;
+        document.getElementById("col-width-slider").value = colWidth;
+        document.getElementById("col-width-value").textContent = colWidth + "px";
+        document.getElementById("demo-output").style.maxWidth = colWidth + "px";
+
+        const stopBtn = document.getElementById("tts-stop-btn");
+        if (stopBtn) stopBtn.disabled = true;
+
+        window.addEventListener("beforeunload", () => { if (synth) synth.cancel(); });
+        document.addEventListener("visibilitychange", () => { if (document.hidden && synth?.speaking) synth.pause(); });
+      } catch(e) { setLang("it"); }
+    })();
+  </script>
+</body>
+</html>
